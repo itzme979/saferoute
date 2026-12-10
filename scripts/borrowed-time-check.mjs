@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 // The game files are plain browser scripts that attach to the global object.
-for (const f of ['engine.js', 'levels.js']) {
+for (const f of ['engine.js', 'levels.js', 'dialogue.js']) {
   vm.runInThisContext(readFileSync(new URL('../public/borrowed-time/' + f, import.meta.url), 'utf8'), { filename: f });
 }
 const E = globalThis.BTEngine;
@@ -297,5 +297,15 @@ for (const i of only) {
   const ok = b.g.done && !err;
   if (!ok) fail++;
   console.log(`${String(i + 1).padStart(2)} ${LEVELS[i].name.padEnd(18)} ${ok ? 'BEATEN' : 'FAILED'}  ${(b.frames / 60).toFixed(1)}s  second:${b.g.secondTaken ? 'yes' : 'no '}  ghosts:${b.g.ghostsMade}  ${err ? err.message : ''} ${ok ? '' : b.where()}`);
+}
+// everyone in the tower stands on something, in open air, on the row Wren starts on
+const { NPCS, PEOPLE } = globalThis.BTDialogue;
+for (const [k, list] of Object.entries(NPCS)) {
+  const rows = LEVELS[k].map, wy = rows.findIndex(r => r.includes('W'));
+  const at = (x, y) => (y >= rows.length ? '#' : x < 0 || x >= rows[0].length || y < 0 ? '#' : rows[y][x] || '.');
+  for (const n of list) {
+    const ok = '.W'.includes(at(n.x, wy)) && at(n.x, wy - 1) === '.' && '#='.includes(at(n.x, wy + 1)) && (n.tube || PEOPLE[n.who]) && n.lines.length;
+    if (!ok) { fail++; console.log(`NPC misplaced in ${LEVELS[k].name} at x=${n.x}`); }
+  }
 }
 process.exit(fail ? 1 : 0);

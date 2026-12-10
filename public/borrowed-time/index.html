@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Borrowed Time</title>
-<meta name="claude:search" content="Borrowed Time is a 2D puzzle-platformer about a clockmaker's apprentice climbing a frozen clock tower. Hold rewind to step back up to ten seconds and leave a glowing echo that repeats your moves, pressing plates, holding doors and serving as a step. It is drawn like a paper-cutout storybook in midnight blue, brass and candlelight, with a music-box score. A time-loop, ghost-replay puzzle game in the vein of cooperative-clone platformers.">
-<meta name="description" content="Every second you take, someone has to give back. A paper-cutout puzzle-platformer about rewinding time.">
+<meta name="claude:search" content="Borrowed Time is a 2D puzzle-platformer about a clockmaker's apprentice climbing a frozen clock tower. Hold rewind to step back up to ten seconds and leave a glowing echo that repeats your moves, pressing plates, holding doors and serving as a step. It is drawn as a candlelit storybook clock tower with depth and lighting, in midnight blue and brass, with frozen townsfolk to talk to and a music-box score. A time-loop, ghost-replay puzzle game in the vein of cooperative-clone platformers.">
+<meta name="description" content="Every second you take, someone has to give back. A candlelit puzzle-platformer about rewinding time.">
 <meta name="theme-color" content="#0b1028">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 <style>
 /*
 VOICE   a bedtime storybook at midnight: hushed, warm, a little sad
-IDEA    a paper theatre set inside a stopped clock tower
+IDEA    a stopped clock tower with depth: a far wall, stones in front, candlelight in the dark
 PICTURE the game canvas itself, framed like a brass-bound picture book
 COLOUR  midnight blue ground, brass edges, candlelight for anything you can touch
 TYPE    IM Fell English for titles and story lines, Alegreya Sans for controls
@@ -66,6 +66,8 @@ button[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
 .tb{width:64px;height:64px;border-radius:50%;font:500 26px/1 "Alegreya Sans",sans-serif;display:grid;place-items:center;padding:0;background:rgba(36,46,96,.85);color:var(--ink);box-shadow:inset 0 0 0 2px rgba(201,161,74,.8),0 4px 0 rgba(0,0,0,.4);touch-action:none}
 .tb.down{background:rgba(201,161,74,.9);color:#1d1408}
 .tb.small{width:46px;height:46px;font-size:19px}
+.tb.talk{font-size:15px;display:none}
+.can-talk .tb.talk{display:grid}
 .pad{display:flex;gap:12px;align-items:center}
 .touch #stage{width:min(100vw,calc((100dvh - 96px) * 3 / 2))}
 /* phones on their side: the picture in the middle, thumbs in the margins */
@@ -78,6 +80,7 @@ button[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
   .touch #touch .pad:nth-child(3){right:max(10px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
   .touch .tb{width:56px;height:56px}
   .touch .tb.small{width:42px;height:42px}
+  .touch #touch .pad:nth-child(3) .tb.talk{position:absolute;right:0;bottom:calc(100% + 10px)}
 }
 @media (max-width:600px){.rooms{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}.keys{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -104,6 +107,7 @@ button[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
           <span><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></span><span>move</span>
           <span><kbd>Space</kbd></span><span>jump</span>
           <span><kbd>R</kbd> hold</span><span>rewind up to 10 seconds</span>
+          <span><kbd>E</kbd></span><span>talk to someone nearby</span>
           <span><kbd>T</kbd></span><span>restart the room</span>
           <span><kbd>Esc</kbd></span><span>pause</span>
         </div>
@@ -139,7 +143,7 @@ button[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
       </section>
     </div>
   </div>
-  <p id="legend"><b>← →</b> move · <b>Space</b> jump · hold <b>R</b> rewind · <b>T</b> restart · <b>Esc</b> pause · <b>M</b> sound</p>
+  <p id="legend"><b>← →</b> move · <b>Space</b> jump · hold <b>R</b> rewind · <b>E</b> talk · <b>T</b> restart · <b>Esc</b> pause · <b>M</b> sound</p>
   <div id="touch" aria-label="Touch controls">
     <div class="pad">
       <button class="tb" data-hold="L" aria-label="Move left">◀</button>
@@ -150,6 +154,7 @@ button[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
       <button class="tb small" id="t-pause" aria-label="Pause">❚❚</button>
     </div>
     <div class="pad">
+      <button class="tb talk" id="t-talk" aria-label="Talk">Talk</button>
       <button class="tb" data-hold="RW" aria-label="Rewind">⟲</button>
       <button class="tb" data-hold="J" aria-label="Jump">⤒</button>
     </div>
@@ -158,6 +163,7 @@ button[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
 <script src="engine.js"></script>
 <script src="levels.js"></script>
 <script src="audio.js"></script>
+<script src="dialogue.js"></script>
 <script src="render.js"></script>
 <script src="main.js"></script>
 </body>

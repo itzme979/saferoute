@@ -1,7 +1,7 @@
 /* Borrowed Time: the loop, controls, menus, saving and the ending. */
 (function () {
   'use strict';
-  const E = window.BTEngine, LV = window.BTLevels, A = window.BTAudio, RD = window.BTRender;
+  const E = window.BTEngine, LV = window.BTLevels, A = window.BTAudio, RD = window.BTRender, D = window.BTDialogue;
   const { LEVELS, FLOORS } = LV;
   const IN_L = E.IN_L, IN_R = E.IN_R, IN_J = E.IN_J, IN_RW = E.IN_RW;
   const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
@@ -23,6 +23,7 @@
   let game = null, idx = 0, mode = 'title';
   let capT = 0, fade = 0, fadeTo = 0, after = null, snap = true, silenced = false, wasRewinding = false;
   let ending = null, rwEdge = false, rwPrev = false;
+  let npcs = [], near = null, talk = null, ghostLine = 0, whisper = null, whisperN = 0;
   const touchMode = { on: false };
 
   /* ---------- input ---------- */
@@ -34,8 +35,16 @@
   window.addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'BUTTON') && (e.code === 'Space' || e.code === 'Enter') && mode !== 'play') return;
     const k = KEYS[e.code];
+    if (mode === 'talk') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') advanceTalk();
+      else if (e.code === 'Escape') endTalk();
+      return;
+    }
     if (mode === 'play') {
-      if (k) { held[k] = true; e.preventDefault(); }
+      if (k) { e.preventDefault(); if (!e.repeat) held[k] = true; }
+      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) startTalk();
       if (e.code === 'KeyT' && !e.repeat) restart();
       if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) openPause();
     } else if (mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) closePause();
@@ -58,6 +67,7 @@
   });
   $('#t-restart').addEventListener('click', () => { if (mode === 'play') restart(); });
   $('#t-pause').addEventListener('click', () => { if (mode === 'play') openPause(); });
+  $('#t-talk').addEventListener('pointerdown', e => { e.preventDefault(); A.init(); if (mode === 'play') startTalk(); else if (mode === 'talk') advanceTalk(); });
   function enableTouch() {
     if (touchMode.on) return;
     touchMode.on = true;
@@ -81,7 +91,10 @@
     save.last = i; persist();
     const def = LEVELS[i];
     game = new E.Game(def, { secondTaken: save.seconds[i] });
-    R.load(game, i, i / (LEVELS.length - 1));
+    npcs = npcsFor(i, game);
+    R.load(game, i, i / (LEVELS.length - 1), npcs);
+    near = null; talk = null; whisper = null;
+    if (game.L.hollow) setTimeout(() => { if (game && game.def === def && mode === 'play') say(D.HOLLOW.start[whisperN++ % D.HOLLOW.start.length]); }, 2200);
     capT = 0; snap = true; silenced = false; wasRewinding = false;
     A.setRewind(false);
     if (A.silent) A.resumeMusic();
@@ -115,13 +128,14 @@
         case 'thud': A.sfx('thud'); break;
         case 'toll': A.sfx('toll'); break;
         case 'lantern': A.sfx('lantern'); break;
-        case 'erase': A.sfx('erase'); break;
+        case 'erase': A.sfx('erase'); say(D.HOLLOW.erase[whisperN++ % D.HOLLOW.erase.length]); break;
         case 'second':
           A.sfx('second'); save.seconds[idx] = true; persist();
           R.burst(fx, fy - game.gdir * 14, 24, 'rgba(255,215,120,0.95)', 2.5);
           break;
         case 'caught':
           A.sfx('caught');
+          say(D.HOLLOW.caught[whisperN++ % D.HOLLOW.caught.length]);
           fadeTo = 1;
           after = () => { game.respawn(); snap = true; fadeTo = 0; };
           break;
@@ -158,7 +172,13 @@
         if (LEVELS[idx].final && !silenced && game.wren.y < 10 * E.TS) { silenced = true; A.silence(3); }
       }
       if (acc > 0.2) acc = 0;
+      near = findNear();
+      document.body.classList.toggle('can-talk', !!near);
+    } else if (mode === 'talk' && talk) {
+      talk.chars = Math.min(talk.text.length, talk.chars + (R.reduced ? 999 : 1.4));
+      acc = 0;
     }
+    if (whisper) whisper.t++;
     // fades
     if (fade < fadeTo) fade = Math.min(fadeTo, fade + dt * 2.2);
     else if (fade > fadeTo) fade = Math.max(fadeTo, fade - dt * 1.6);
@@ -167,13 +187,15 @@
     if (mode === 'ending' && ending) {
       stepEnding();
       R.drawEnding(ending);
-    } else if (game && (mode === 'play' || mode === 'pause')) {
+    } else if (game && (mode === 'play' || mode === 'pause' || mode === 'talk')) {
       // the story line shows first; a room with a hint then swaps it for the hint
       const hasHint = !!LEVELS[idx].hint;
       const capA = capT < 40 ? capT / 40 : (!hasHint || capT < 400) ? (hasHint ? 1 : Math.max(0.6, 1 - (capT - 400) / 120)) : Math.max(0, 1 - (capT - 400) / 30);
       const hintA = !hasHint || capT < 430 ? 0 : Math.min(1, (capT - 430) / 30);
       R.draw({
         snap, fade, capA, hintA, touch: touchMode.on,
+        near: mode === 'play' ? near : null, talk: mode === 'talk' ? talk : null,
+        whisper: whisper && whisper.text, whisperA: whisper ? Math.min(1, whisper.t / 20, Math.max(0, (260 - whisper.t) / 40)) : 0,
         floorLabel: `Floor ${ROMAN[LEVELS[idx].floor]} · ${FLOORS[LEVELS[idx].floor].name} · ${idx % 3 + 1} of 3`,
         seconds: secondsFound(),
         scarf: Math.max(3, 16 - Math.floor(save.rewinds / 3)),
@@ -187,7 +209,7 @@
 
   // behind the title: the first room, still
   function drawIdle() {
-    if (!game) { game = new E.Game(LEVELS[save.last] || LEVELS[0], { secondTaken: true }); idx = save.last; R.load(game, idx, idx / 14); }
+    if (!game) { game = new E.Game(LEVELS[save.last] || LEVELS[0], { secondTaken: true }); idx = save.last; R.load(game, idx, idx / 14, npcsFor(idx, game)); }
     R.draw({ snap: false, fade: 0.55, capA: 0, hintA: 0, touch: touchMode.on, floorLabel: `Floor ${ROMAN[LEVELS[idx].floor]} · ${FLOORS[LEVELS[idx].floor].name} · ${idx % 3 + 1} of 3`, seconds: secondsFound(), scarf: Math.max(3, 16 - Math.floor(save.rewinds / 3)) });
   }
 
@@ -206,6 +228,7 @@
     loadLevel(i);
   }
   function openPause() {
+    if (mode === 'talk') endTalk();
     mode = 'pause';
     for (const k in held) held[k] = false;
     if (game && game.rw >= 0) A.setRewind(false);
@@ -265,7 +288,85 @@
   $('#p-select').addEventListener('click', () => openSelect('pause'));
   $('#p-title').addEventListener('click', () => { mode = 'title'; A.setRewind(false); refreshTitle(); show('title'); });
   document.querySelectorAll('.snd').forEach(b => b.addEventListener('click', () => { A.init(); toggleSound(); }));
-  canvas.addEventListener('pointerdown', () => { A.init(); canvas.focus({ preventScroll: true }); });
+  canvas.addEventListener('pointerdown', () => { A.init(); canvas.focus({ preventScroll: true }); if (mode === 'talk') advanceTalk(); });
+
+  /* ---------- the people in the tower ---------- */
+  function npcsFor(i, g) {
+    const L = g.L, rows = LEVELS[i].map;
+    const wy = rows.findIndex(r => r.includes('W'));
+    const sx = L.start.x + E.BW / 2;
+    return (D.NPCS[i] || []).map((n, k) => {
+      const P = D.PEOPLE[n.tube ? 'hale' : n.who];
+      const x = (n.x + 1.5) * E.TS, y = (wy + 2) * E.TS;
+      const o = { def: n, P, tube: !!n.tube, x, y, face: x <= sx ? 1 : -1, seed: i * 7 + k };
+      if (o.tube) {
+        const cx = n.x + 1;
+        let r = wy;
+        while (r > 0 && L.grid[r * L.W + cx] === 0) r--;
+        o.top = L.grid[r * L.W + cx] === 2 ? r * E.TS + 9 : (r + 1) * E.TS;
+        o.x = (n.x + 1) * E.TS + 6; // against the left of its tile, pointing into the room
+        o.face = 1;
+      }
+      return o;
+    });
+  }
+  function findNear() {
+    if (!game || game.rw >= 0 || fade > 0.2 || game.done) return null;
+    const w = game.wren, wx = w.x + E.BW / 2, wy = w.y + E.BH / 2;
+    let best = null, bd = 1e9;
+    for (const n of npcs) {
+      const h = n.tube ? 60 : n.P.h;
+      const dx = Math.abs(wx - n.x), dy = Math.abs(wy - (n.y - h / 2));
+      if (dx < 46 && dy < 46 && dx < bd) { bd = dx; best = { kind: 'npc', n, x: n.x + (n.tube ? 10 : 0), y: n.y - h - (n.tube ? 0 : 4) }; }
+    }
+    const floor = LEVELS[idx].floor;
+    if (floor >= 1 && D.GHOST_LINES[floor].length) {
+      for (const gh of game.ghosts) {
+        const gx = gh.b.x + E.BW / 2, gy = gh.b.y + E.BH / 2;
+        const d = Math.hypot(wx - gx, wy - gy);
+        if (d < 40 && d < bd) { bd = d; best = { kind: 'ghost', gh, x: gx, y: game.gdir > 0 ? gh.b.y - 4 : gh.b.y + E.BH + 30 }; }
+      }
+    }
+    return best;
+  }
+  function startTalk() {
+    if (mode !== 'play' || !near) return;
+    const floor = LEVELS[idx].floor;
+    if (near.kind === 'npc') {
+      const n = near.n;
+      talk = n.tube
+        ? { name: D.TUBE.name, role: D.TUBE.role, face: { kind: 'tube', P: n.P }, lines: n.def.lines }
+        : { name: n.P.name, role: n.P.role, face: { kind: 'person', P: n.P }, lines: n.def.lines };
+    } else {
+      const pool = D.GHOST_LINES[floor];
+      const hues = [[190, 232, 255], [205, 220, 255], [190, 245, 240]];
+      talk = { name: 'An echo', role: '', face: { kind: 'ghost', hue: hues[near.gh.n % 3], scarf: floor >= 4 }, lines: [pool[ghostLine++ % pool.length]] };
+    }
+    talk.i = -1;
+    for (const k in held) held[k] = false;
+    mode = 'talk';
+    nextLine();
+  }
+  function nextLine() {
+    talk.i++;
+    talk.text = talk.lines[talk.i];
+    talk.chars = 0;
+    talk.more = talk.i < talk.lines.length - 1;
+    talk.touch = touchMode.on;
+    A.sfx('talk');
+  }
+  function advanceTalk() {
+    if (!talk) return;
+    if (talk.chars < talk.text.length) { talk.chars = talk.text.length; return; }
+    if (talk.more) nextLine(); else endTalk();
+  }
+  function endTalk() {
+    talk = null;
+    for (const k in held) held[k] = false;
+    mode = 'play';
+    last = performance.now();
+  }
+  function say(text) { whisper = { text, t: 0 }; A.sfx('whisper'); }
 
   /* ---------- the ending ---------- */
   function startEnding() {
@@ -317,6 +418,8 @@
       play(i) { begin(i); },
       toExit() { const e = game.L.exit; game.wren.x = e.x + 2; game.wren.y = e.y + e.h - E.BH; game.wren.vx = 0; },
       allSeconds() { save.seconds = save.seconds.map(() => true); persist(); },
+      get near() { return near; }, get talk() { return talk; }, get npcs() { return npcs; },
+      talkNow() { near = findNear(); startTalk(); }, advance() { advanceTalk(); },
     };
   }
 

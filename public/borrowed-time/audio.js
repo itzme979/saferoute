@@ -285,6 +285,8 @@
     exit(t) { [74, 78, 81, 86].forEach((m, i) => tone(A.ctx, A.sfxBus, t + i * 0.1, mtof(m), 1.3, 0.06, [[1, 1], [2, 0.25]])); },
     loop(t) { tone(A.ctx, A.sfxBus, t, mtof(98), 0.4, 0.012, [[1, 1]]); },
     bell(t) { tone(A.ctx, A.sfxBus, t, 98, 9, 0.28, [[1, 1], [2, 0.6], [2.76, 0.4], [4.07, 0.2], [5.4, 0.12], [0.5, 0.5]]); },
+    talk(t) { tone(A.ctx, A.sfxBus, t, mtof(84), 0.5, 0.03, [[1, 1], [3, 0.08]]); },
+    whisper(t) { noiseHit(t, 1.2, 500, 0.025, 'lowpass'); tone(A.ctx, A.sfxBus, t, mtof(45), 1.5, 0.03, [[1, 1], [1.01, 0.9]]); },
     rwempty(t) { tone(A.ctx, A.sfxBus, t, mtof(62), 0.3, 0.03, [[1, 1]]); },
   };
   const last = {};
