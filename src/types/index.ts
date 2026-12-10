@@ -217,7 +217,7 @@ export interface Journey {
 }
 
 export type CheckinStatus = 'scheduled' | 'reminded' | 'confirmed' | 'missed' | 'cancelled';
-export type CheckinNotificationStatus = 'none' | 'user_reminded' | 'contacts_notified' | 'contacts_notify_failed' | 'not_configured';
+export type CheckinNotificationStatus = 'none' | 'user_reminded' | 'sending' | 'contacts_notified' | 'contacts_notify_failed' | 'not_configured';
 
 export interface Checkin {
   id: string;

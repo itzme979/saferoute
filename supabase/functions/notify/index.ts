@@ -4,7 +4,7 @@
 //   sos           - user-confirmed SafeSOS alert
 // Contacts are loaded with the caller's own credentials, so RLS guarantees a
 // user can only ever message their own contacts.
-import { adminClient, appUrl, json, preflight, requireUser, sendEmail } from '../_shared/common.ts';
+import { adminClient, appUrl, formatLocalTime, json, preflight, requireUser, sendEmail } from '../_shared/common.ts';
 
 type Kind = 'invite' | 'journey_share' | 'sos';
 
@@ -14,6 +14,8 @@ interface Body {
   journeyId?: string;
   location?: { lat: number; lng: number } | null;
   note?: string;
+  /** The sender's IANA time zone, used to show times in emails. */
+  timeZone?: string;
 }
 
 const LIMITS: Record<Kind, { count: number; minutes: number }> = {
@@ -95,7 +97,7 @@ Deno.serve(async (req) => {
         results.push({ contactId: c.id, sent: false, reason: 'not_permitted' });
         continue;
       }
-      const eta = new Date(journey.expected_arrival).toUTCString();
+      const eta = formatLocalTime(journey.expected_arrival, journey.time_zone ?? body.timeZone);
       const ok = await sendEmail({
         to: c.email,
         subject: `${firstName} shared a journey with you`,
@@ -123,7 +125,7 @@ Deno.serve(async (req) => {
       `${senderName} used SafeRoute to ask for your help. Please try to reach them directly.`,
     ];
     if (body.note) paragraphs.push(`Their message: "${body.note.slice(0, 280)}"`);
-    if (loc) paragraphs.push(`Location they shared (approximate, from their device at ${new Date().toUTCString()}): https://www.openstreetmap.org/?mlat=${loc.lat.toFixed(5)}&mlon=${loc.lng.toFixed(5)}#map=17/${loc.lat.toFixed(5)}/${loc.lng.toFixed(5)}`);
+    if (loc) paragraphs.push(`Location they shared (approximate, from their device at ${formatLocalTime(new Date(), body.timeZone)}): https://www.openstreetmap.org/?mlat=${loc.lat.toFixed(5)}&mlon=${loc.lng.toFixed(5)}#map=17/${loc.lat.toFixed(5)}/${loc.lng.toFixed(5)}`);
     paragraphs.push('If you believe they are in immediate danger, call your local emergency number. SafeRoute does not contact emergency services.');
     const ok = await sendEmail({
       to: c.email,

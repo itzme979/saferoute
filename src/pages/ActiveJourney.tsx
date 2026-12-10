@@ -227,7 +227,7 @@ export default function ActiveJourney() {
               </p>
               {checkin.status === 'missed' && (
                 <Notice tone="warning" className="mt-3" title="You haven't confirmed your arrival">
-                  {checkin.notificationStatus === 'contacts_notified' ? 'Your selected contacts were emailed. Confirm now, and consider messaging them directly.' : checkin.notificationStatus === 'contacts_notify_failed' ? 'We tried to email your contacts but delivery failed. Consider messaging them directly.' : 'Confirm your arrival or extend your time.'}
+                  {checkin.notificationStatus === 'contacts_notified' ? 'Your selected contacts were emailed. Confirm now and they will be told you arrived; consider messaging them directly too.' : checkin.notificationStatus === 'contacts_notify_failed' ? 'We tried to email your contacts but delivery failed. Consider messaging them directly.' : 'Confirm your arrival or extend your time.'}
                 </Notice>
               )}
               {etaMins <= 0 && <div className="mt-3"><LateTextButtons journey={journey} checkin={checkin} /></div>}

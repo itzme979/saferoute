@@ -87,3 +87,24 @@ export async function sendEmail(msg: EmailMessage): Promise<boolean> {
 export function appUrl(): string {
   return (Deno.env.get('APP_URL') ?? 'http://localhost:5173').replace(/\/$/, '');
 }
+
+/**
+ * Formats a time for an email in the traveller's own time zone, such as
+ * "9:30 PM EST on Thu, Dec 10". Falls back to UTC when no valid zone is known.
+ */
+export function formatLocalTime(iso: string | Date, timeZone?: string | null): string {
+  const d = typeof iso === 'string' ? new Date(iso) : iso;
+  const fmt = (tz: string) => {
+    const time = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(d);
+    const day = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' }).format(d);
+    return `${time} on ${day}`;
+  };
+  if (timeZone) {
+    try {
+      return fmt(timeZone);
+    } catch {
+      /* invalid zone name: fall through to UTC */
+    }
+  }
+  return fmt('UTC');
+}
