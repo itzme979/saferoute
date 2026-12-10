@@ -116,6 +116,15 @@ Edit the two placeholders in `supabase/cron.sql`, then run it in the SQL editor.
 * uses calm wording ("hasn't confirmed arrival yet; this doesn't necessarily mean anything is wrong");
 * never contacts emergency services.
 
+### 3b. Keeping the Supabase project awake
+
+Supabase pauses free-plan projects after about a week without activity. SafeRoute prevents this with a daily Vercel Cron job (`vercel.json`) that calls `/api/keepalive`, which runs the `public.keepalive()` database function. That function only updates a single heartbeat timestamp in `app_heartbeat`; it never touches user data.
+
+1. Apply `supabase/migrations/20261210000000_keepalive.sql` (`supabase db push`, or paste it into the SQL editor).
+2. In Vercel, make sure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set for **Production**. The function reads them at runtime; `SUPABASE_URL` / `SUPABASE_ANON_KEY` also work.
+3. Optional: set `CRON_SECRET` in Vercel so only Vercel Cron can call the endpoint.
+4. Redeploy, then open *Vercel > Settings > Cron Jobs* and click **Run** to check that it returns `{"ok":true,...}`.
+
 ### 4. Moderators
 
 ```sql
