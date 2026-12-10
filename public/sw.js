@@ -27,6 +27,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // never touch APIs, tiles or private data
+  if (url.pathname.startsWith('/borrowed-time')) return; // the game is a separate page; never cache it as SafeRoute's shell
 
   // Page navigations: network first (always fresh), cached shell when offline.
   if (req.mode === 'navigate') {
