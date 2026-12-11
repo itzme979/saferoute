@@ -53,7 +53,8 @@ export function HeroVisual() {
           </div>
         </div>
 
-        <div className="absolute bottom-4 left-4 right-4 grid gap-2 sm:left-auto sm:w-[250px]">
+        {/* On phones the cards sit under the map so the route stays visible. */}
+        <div className="grid gap-2 p-3 sm:absolute sm:bottom-4 sm:left-auto sm:right-4 sm:w-[250px] sm:p-0">
           <div className="flex items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-soft ring-1 ring-navy/[0.05]">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-navy"><IconUsers size={18} /></span>
             <div className="min-w-0">

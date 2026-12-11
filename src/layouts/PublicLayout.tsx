@@ -11,6 +11,7 @@ import { cx } from '@/lib/format';
 const LINKS = [
   { to: '/', label: 'Home' },
   { to: '/#features', label: 'Features' },
+  { to: '/#faq', label: 'FAQ' },
   { to: '/about', label: 'About' },
 ];
 
@@ -37,7 +38,7 @@ export function PublicLayout() {
           <Logo />
           <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Primary">
             {LINKS.map((l) => (
-              <NavLink key={l.to} to={l.to} end className={({ isActive }) => cx('rounded-lg px-3 py-2 text-[15px] font-semibold transition hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500', isActive && !location.hash && l.to !== '/#features' ? 'text-navy' : 'text-slate-500')}>
+              <NavLink key={l.to} to={l.to} end className={({ isActive }) => cx('rounded-lg px-3 py-2 text-[15px] font-semibold transition hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500', isActive && !location.hash && !l.to.includes('#') ? 'text-navy' : 'text-slate-500')}>
                 {l.label}
               </NavLink>
             ))}
@@ -109,6 +110,7 @@ function Footer() {
             <li><Link className="text-slate-600 hover:text-navy" to="/about">About</Link></li>
             <li><Link className="text-slate-600 hover:text-navy" to="/contact">Contact</Link></li>
             <li><Link className="text-slate-600 hover:text-navy" to="/help">Help and Support</Link></li>
+            <li><a className="text-slate-600 hover:text-navy" href="https://github.com/itzme979/saferoute" rel="noopener">Source code (MIT)</a></li>
           </ul>
         </nav>
         <nav aria-label="Legal">
