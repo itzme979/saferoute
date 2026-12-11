@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Borrowed Time</title>
+<meta name="claude:search" content="Borrowed Time is a 2D puzzle-platformer about a clockmaker's apprentice climbing a frozen clock tower. Hold rewind to step back up to ten seconds and leave a glowing echo that repeats your moves, pressing plates, holding doors and serving as a step. It is drawn as a candlelit storybook clock tower with depth and lighting, in midnight blue and brass, with frozen townsfolk to talk to and a music-box score. A time-loop, ghost-replay puzzle game in the vein of cooperative-clone platformers.">
+<meta name="description" content="Every second you take, someone has to give back. A candlelit puzzle-platformer about rewinding time.">
+<meta name="theme-color" content="#0b1028">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE   a bedtime storybook at midnight: hushed, warm, a little sad
+IDEA    a stopped clock tower with depth: a far wall, stones in front, candlelight in the dark
+PICTURE the game canvas itself, framed like a brass-bound picture book
+COLOUR  midnight blue ground, brass edges, candlelight for anything you can touch
+TYPE    IM Fell English for titles and story lines, Alegreya Sans for controls
+LAYOUT  the stage fills the screen at 3:2: HUD band, picture, a line of story; menus are paper cards over it; touch buttons sit below or at the corners
+*/
+:root{color-scheme:dark;--bg:#0b1028;--ink:#f3e6c8;--brass:#c9a14a;--brass2:#e2b55a;--card:#141b3d;--soft:#a9b4d6;--frost:#cfe3ff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 30%,#18214a 0%,#0b1028 60%,#070a1c 100%);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:relative;width:min(100vw,calc((100dvh - 44px) * 3 / 2));aspect-ratio:3/2;border-radius:10px;box-shadow:0 0 0 2px #3a2c18,0 0 0 5px var(--brass),0 18px 50px rgba(0,0,0,.6);overflow:hidden;background:#0b1028}
+#game{display:block;width:100%;height:100%;outline:none;image-rendering:auto}
+#legend{font-size:14px;color:var(--soft);text-align:center;padding:0 12px}
+#legend b{color:var(--ink);font-weight:500}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(7,10,28,.35);padding:12px}
+.panel{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#18204a,#111735);border:2px solid var(--brass);border-radius:12px;box-shadow:6px 8px 0 rgba(0,0,0,.45);padding:clamp(18px,3.5vw,34px);text-align:center}
+.panel h1{font:400 clamp(34px,6vw,52px)/1.05 "IM Fell English",Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.panel h2{font:400 clamp(26px,4vw,34px)/1.1 "IM Fell English",Georgia,serif;margin:0 0 10px}
+.tag{font:italic 19px/1.35 "IM Fell English",Georgia,serif;color:var(--brass2);margin:0 0 18px}
+.story{color:var(--soft);margin:0 auto 20px;max-width:44ch;font-size:16px}
+.btns{display:flex;flex-direction:column;gap:10px;align-items:stretch;max-width:340px;margin:0 auto}
+button{font:500 17px/1.2 "Alegreya Sans",system-ui,sans-serif;color:#1d1408;background:linear-gradient(180deg,#f0d58c,#c9a14a);border:0;border-radius:8px;min-height:46px;padding:10px 18px;cursor:pointer;box-shadow:0 3px 0 #6e5220}
+button:hover{filter:brightness(1.07)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #6e5220}
+button:focus-visible{outline:3px solid var(--frost);outline-offset:3px}
+button.quiet{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(201,161,74,.7)}
+button[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
+.found{font-size:15px;color:var(--brass2);margin:14px 0 0;min-height:1.2em}
+.keys{display:grid;grid-template-columns:auto auto;gap:4px 14px;justify-content:center;margin:18px auto 0;font-size:14px;color:var(--soft);text-align:left}
+.keys kbd{font:500 13px "Alegreya Sans",sans-serif;color:var(--ink);background:#232c5a;border:1px solid #3c4780;border-radius:5px;padding:1px 7px}
+#floors{display:flex;flex-direction:column;gap:14px;text-align:left;margin:8px 0 16px}
+.floor h3{font:400 18px "IM Fell English",Georgia,serif;margin:0 0 6px;color:var(--brass2)}
+.rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.room{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;padding:8px 10px;text-align:left;background:#222b5a;color:var(--ink);box-shadow:0 2px 0 #0a0e24}
+.room i{flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(246,210,122,.7)}
+.room i.got{background:#f6d27a;border-color:#f6d27a}
+.room span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ending-panel{background:linear-gradient(180deg,rgba(24,32,74,.92),rgba(17,23,53,.92))}
+#ending-panel p{font:italic 20px/1.4 "IM Fell English",Georgia,serif;margin:0 0 14px;text-wrap:balance}
+#e-note{font:15px "Alegreya Sans",sans-serif!important;color:var(--soft)}
+#overlay:has(#ending-panel:not([hidden])){place-items:end center;background:none;padding-bottom:6%}
+#ending-panel{width:min(620px,100%);padding:16px 22px}
+#ending-panel .btns{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:none}
+#ending-panel .btns button{flex:1 1 220px}
+/* touch controls */
+#touch{display:none}
+.touch #legend{display:none}
+.touch #touch{display:flex;justify-content:space-between;align-items:center;width:min(100vw,760px);padding:0 14px;gap:12px}
+.tb{width:64px;height:64px;border-radius:50%;font:500 26px/1 "Alegreya Sans",sans-serif;display:grid;place-items:center;padding:0;background:rgba(36,46,96,.85);color:var(--ink);box-shadow:inset 0 0 0 2px rgba(201,161,74,.8),0 4px 0 rgba(0,0,0,.4);touch-action:none}
+.tb.down{background:rgba(201,161,74,.9);color:#1d1408}
+.tb.small{width:46px;height:46px;font-size:19px}
+.tb.talk{font-size:15px;display:none}
+.can-talk .tb.talk{display:grid}
+.pad{display:flex;gap:12px;align-items:center}
+.touch #stage{width:min(100vw,calc((100dvh - 96px) * 3 / 2))}
+/* phones on their side: the picture in the middle, thumbs in the margins */
+@media (orientation:landscape) and (max-height:520px){
+  .touch #stage{width:min(calc(100vw - 300px),calc(100dvh * 3 / 2));border-radius:6px}
+  .touch #touch{position:fixed;inset:0;display:block;width:auto;padding:0;pointer-events:none}
+  .touch #touch .pad{position:absolute;pointer-events:auto;gap:8px}
+  .touch #touch .pad:nth-child(1){left:max(10px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom))}
+  .touch #touch .pad:nth-child(2){flex-direction:column;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
+  .touch #touch .pad:nth-child(3){right:max(10px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
+  .touch .tb{width:56px;height:56px}
+  .touch .tb.small{width:42px;height:42px}
+  .touch #touch .pad:nth-child(3) .tb.talk{position:absolute;right:0;bottom:calc(100% + 10px)}
+}
+@media (max-width:600px){.rooms{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}.keys{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game" tabindex="0" aria-label="Borrowed Time game screen"></canvas>
+    <div id="overlay">
+      <section class="panel" id="title">
+        <h1>Borrowed Time</h1>
+        <p class="tag">Every second you take, someone has to give back.</p>
+        <p class="story">At 11:59 one snowy night the great clock of Evermoor stopped, and the whole town froze. Only Wren, the clockmaker's apprentice, can still move. Her broken pocket watch is stuck between two seconds. Climb the tower. Strike midnight.</p>
+        <div class="btns">
+          <button id="b-continue" hidden>Continue</button>
+          <button id="b-begin">Begin the climb</button>
+          <button id="b-select" class="quiet">Choose a room</button>
+          <button class="quiet snd">Sound: on</button>
+        </div>
+        <p class="found" id="t-found"></p>
+        <div class="keys">
+          <span><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></span><span>move</span>
+          <span><kbd>Space</kbd></span><span>jump</span>
+          <span><kbd>R</kbd> hold</span><span>rewind up to 10 seconds</span>
+          <span><kbd>E</kbd></span><span>talk to someone nearby</span>
+          <span><kbd>T</kbd></span><span>restart the room</span>
+          <span><kbd>Esc</kbd></span><span>pause</span>
+        </div>
+      </section>
+      <section class="panel" id="pause" hidden>
+        <h2>The clock waits</h2>
+        <p class="story" id="p-where"></p>
+        <div class="btns">
+          <button id="p-resume">Resume</button>
+          <button id="p-restart" class="quiet">Restart this room</button>
+          <button id="p-select" class="quiet">Choose a room</button>
+          <button class="quiet snd">Sound: on</button>
+          <button id="p-title" class="quiet">Back to the title</button>
+        </div>
+      </section>
+      <section class="panel" id="select" hidden>
+        <h2>The tower</h2>
+        <div id="floors"></div>
+        <p class="found" id="s-count"></p>
+        <div class="btns"><button id="s-back" class="quiet">Back</button></div>
+      </section>
+      <section class="panel" id="ending-panel" hidden>
+        <p id="e-text"></p>
+        <div class="btns" id="e-choice">
+          <button id="e-give">Give my own second</button>
+          <button id="e-free">Free everyone with the Lost Seconds</button>
+        </div>
+        <p id="e-note"></p>
+        <div class="btns" id="e-after" hidden>
+          <button id="e-again">Climb again</button>
+          <button id="e-select" class="quiet">Choose a room</button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <p id="legend"><b>← →</b> move · <b>Space</b> jump · hold <b>R</b> rewind · <b>E</b> talk · <b>T</b> restart · <b>Esc</b> pause · <b>M</b> sound</p>
+  <div id="touch" aria-label="Touch controls">
+    <div class="pad">
+      <button class="tb" data-hold="L" aria-label="Move left">◀</button>
+      <button class="tb" data-hold="R" aria-label="Move right">▶</button>
+    </div>
+    <div class="pad">
+      <button class="tb small" id="t-restart" aria-label="Restart room">↺</button>
+      <button class="tb small" id="t-pause" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="pad">
+      <button class="tb talk" id="t-talk" aria-label="Talk">Talk</button>
+      <button class="tb" data-hold="RW" aria-label="Rewind">⟲</button>
+      <button class="tb" data-hold="J" aria-label="Jump">⤒</button>
+    </div>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script src="audio.js"></script>
+<script src="dialogue.js"></script>
+<script src="render.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
