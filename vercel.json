@@ -8,6 +8,7 @@
     { "source": "/:page(about|help|privacy|terms|contact)", "destination": "/_pages/:page.html" },
     { "source": "/((?!assets/|api/|data/|borrowed-time/).*)", "destination": "/app.html" }
   ],
+  "crons": [{ "path": "/api/keepalive", "schedule": "17 9 * * *" }],
   "headers": [
     {
       "source": "/(.*)",
