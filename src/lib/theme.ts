@@ -55,7 +55,7 @@ function subscribe(cb: () => void) {
 
 /** The theme actually shown ("system" resolved), re-rendering when it changes. */
 export function useResolvedTheme(): 'light' | 'dark' {
-  return useSyncExternalStore(subscribe, () => (document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
+  return useSyncExternalStore(subscribe, () => (document.documentElement.classList.contains('dark') ? 'dark' : 'light'), () => 'light');
 }
 
 export function useThemePreference(): ThemePreference {

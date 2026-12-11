@@ -3,7 +3,7 @@ import { config, exitDemo } from '@/lib/config';
 import { IconBeaker, IconX } from './icons';
 
 export function DemoBanner() {
-  const [hidden, setHidden] = useState(() => sessionStorage.getItem('sr-demo-banner') === 'hidden');
+  const [hidden, setHidden] = useState(() => typeof sessionStorage !== 'undefined' && sessionStorage.getItem('sr-demo-banner') === 'hidden');
   const banner = useRef<HTMLDivElement>(null);
   const visible = config.isDemo && (config.isSampleDemo || !hidden);
 

@@ -25,8 +25,28 @@ function devApi(): Plugin {
   };
 }
 
+/**
+ * Makes `npm run preview` route like vercel.json: pre-rendered public pages
+ * from dist/_pages, and every other app route from the dist/app.html shell.
+ */
+function previewRoutes(): Plugin {
+  const pages = /^\/(about|help|privacy|terms|contact)\/?$/;
+  return {
+    name: 'saferoute-preview-routes',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const path = (req.url ?? '/').split('?')[0];
+        const page = pages.exec(path);
+        if (page) req.url = `/_pages/${page[1]}.html`;
+        else if (path !== '/' && !/\.[a-z0-9]+$/i.test(path) && !/^\/(assets|api|data|borrowed-time)\//.test(path)) req.url = '/app.html';
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), devApi()],
+  plugins: [react(), devApi(), previewRoutes()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

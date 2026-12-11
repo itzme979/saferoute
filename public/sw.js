@@ -5,10 +5,12 @@
  * cross-origin requests, so private data (Supabase), locations, routes and
  * map tiles are never stored by the service worker.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `saferoute-shell-${VERSION}`;
 const ASSET_CACHE = `saferoute-assets-${VERSION}`;
-const SHELL = ['/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
+/** Keep in step with the pages marked `prerender` in src/lib/seo.ts. */
+const PRERENDERED = new Set(['/', '/about', '/help', '/privacy', '/terms', '/contact']);
+const SHELL = ['/app.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -35,12 +37,14 @@ self.addEventListener('fetch', (event) => {
       fetch(req)
         .then((res) => {
           if (res.ok) {
+            // Public pages are pre-rendered, so keep each under its own path;
+            // every other route is the app shell.
             const copy = res.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put('/index.html', copy));
+            caches.open(SHELL_CACHE).then((c) => c.put(PRERENDERED.has(url.pathname) ? url.pathname : '/app.html', copy));
           }
           return res;
         })
-        .catch(() => caches.match('/index.html')),
+        .catch(() => caches.match(url.pathname).then((hit) => hit || caches.match('/app.html'))),
     );
     return;
   }
