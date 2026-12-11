@@ -4,7 +4,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [{ "source": "/borrowed-time", "destination": "/borrowed-time/", "permanent": false }],
-  "rewrites": [{ "source": "/((?!assets/|api/|data/|borrowed-time/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/:page(about|help|privacy|terms|contact)", "destination": "/_pages/:page.html" },
+    { "source": "/((?!assets/|api/|data/|borrowed-time/).*)", "destination": "/app.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -14,6 +17,10 @@
         { "key": "Permissions-Policy", "value": "geolocation=(self), camera=(), microphone=()" },
         { "key": "X-Frame-Options", "value": "DENY" }
       ]
+    },
+    {
+      "source": "/(s|invite|_pages)/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {
       "source": "/sw.js",

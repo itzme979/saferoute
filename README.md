@@ -26,7 +26,16 @@ With no Supabase keys configured, the app runs in **Demo Mode**:
 | Moderation | Every demo account is a moderator, so you can try the queue. |
 | Password reset | Shows a one-time on-screen link instead of emailing. |
 
-Other commands: `npm test` (unit tests), `npm run build` (type check and production build), `npm run preview`.
+Other commands: `npm test` (unit tests), `npm run build` (type check, production build and pre-rendering), `npm run preview` (serves the build with the same page routing as Vercel).
+
+### Public pages, search and link previews
+
+`npm run build` also pre-renders the public pages (`/`, `/about`, `/help`, `/privacy`, `/terms`, `/contact`) to static HTML with `scripts/prerender.mjs`, so search engines and link previews see real content and per-page titles. Titles and descriptions live in `src/lib/seo.ts`.
+
+* `dist/index.html` is the pre-rendered home page; the empty app shell is `dist/app.html`, which `vercel.json` serves for every app route.
+* `sitemap.xml` and `robots.txt` are generated for `VITE_SITE_URL` (default: the live Vercel address). Shared-journey and invitation links are sent with `X-Robots-Tag: noindex`.
+* The link-preview image is `public/og-image.png` (1200×630).
+* Adding a pre-rendered page means updating `src/lib/seo.ts`, the `_pages` rewrite in `vercel.json` and `PRERENDERED` in `public/sw.js`.
 
 ---
 

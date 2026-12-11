@@ -4,11 +4,13 @@ import { AuthProvider } from '@/context/AuthContext';
 import { JourneyProvider } from '@/context/JourneyContext';
 import { NotificationProvider } from '@/context/NotificationContext';
 import { ToastProvider } from '@/context/ToastContext';
-import { AppLayout } from '@/layouts/AppLayout';
 import { FullPageLoader, PublicOnly, RequireAuth } from '@/layouts/guards';
+import { PageMeta } from '@/components/PageMeta';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import Landing from '@/pages/Landing';
 
+// The signed-in shell (sidebar, notification bell) is not needed on the public website.
+const AppLayout = lazy(() => import('@/layouts/AppLayout').then((m) => ({ default: m.AppLayout })));
 const About = lazy(() => import('@/pages/info/About'));
 const InfoPage = lazy(() => import('@/pages/info/InfoPage'));
 const SignIn = lazy(() => import('@/pages/auth/SignIn'));
@@ -34,6 +36,7 @@ const DemoStart = lazy(() => import('@/pages/DemoStart'));
 export default function App() {
   return (
     <ToastProvider>
+      <PageMeta />
       <AuthProvider>
         <NotificationProvider>
           <JourneyProvider>
