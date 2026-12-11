@@ -114,7 +114,21 @@ Edit the two placeholders in `supabase/cron.sql`, then run it in the SQL editor.
 * only acts on check-ins past expected arrival **plus** the user's grace period;
 * only emails contacts the user selected **for that journey**, who accepted the invitation and allow check-in alerts;
 * uses calm wording ("hasn't confirmed arrival yet; this doesn't necessarily mean anything is wrong");
-* never contacts emergency services.
+* never contacts emergency services;
+* claims each overdue check-in in the database before emailing, so overlapping runs never email a contact twice;
+* shows times in the traveller's local time zone (saved with each journey);
+* if the traveller confirms arrival after contacts were emailed, sends those contacts a short all-clear.
+
+Apply `supabase/migrations/20261210000100_checkin_monitor.sql` **before** deploying the updated `checkin-monitor` function, since the function calls the new `claim_due_checkins()` and `claim_all_clear_checkins()`.
+
+### 3b. Keeping the Supabase project awake
+
+Supabase pauses free-plan projects after about a week without activity. SafeRoute prevents this with a daily Vercel Cron job (`vercel.json`) that calls `/api/keepalive`, which runs the `public.keepalive()` database function. That function only updates a single heartbeat timestamp in `app_heartbeat`; it never touches user data.
+
+1. Apply `supabase/migrations/20261210000000_keepalive.sql` (`supabase db push`, or paste it into the SQL editor).
+2. In Vercel, make sure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set for **Production**. The function reads them at runtime; `SUPABASE_URL` / `SUPABASE_ANON_KEY` also work.
+3. Optional: set `CRON_SECRET` in Vercel so only Vercel Cron can call the endpoint.
+4. Redeploy, then open *Vercel > Settings > Cron Jobs* and click **Run** to check that it returns `{"ok":true,...}`.
 
 ### 4. Moderators
 

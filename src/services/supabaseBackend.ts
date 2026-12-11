@@ -9,6 +9,15 @@ import { DEFAULT_NOTIFICATION_PREFS, DEFAULT_PRIVACY, DEFAULT_WALKING_PREFS } fr
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
 
+/** The browser's IANA time zone (e.g. America/Toronto), so emails can show local times. */
+function localTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const toUser = (u: User | null | undefined): AuthUser | null =>
   u ? { id: u.id, email: u.email ?? '', emailVerified: !!u.email_confirmed_at } : null;
 
@@ -207,7 +216,7 @@ export class SupabaseBackend implements Backend {
   }
 
   private async invokeNotify(body: Row): Promise<SendResult> {
-    const { data, error } = await this.sb.functions.invoke('notify', { body });
+    const { data, error } = await this.sb.functions.invoke('notify', { body: { ...body, timeZone: localTimeZone() } });
     if (error) {
       let detail: Row = {};
       try {
@@ -252,13 +261,20 @@ export class SupabaseBackend implements Backend {
 
   async startJourney(input: StartJourneyInput) {
     const id = await this.uid();
-    const { data, error } = await this.sb.from('journeys').insert({
+    const row: Row = {
       user_id: id, origin: input.origin, destination: input.destination, route: input.route,
       expected_arrival: input.expectedArrival, share_enabled: input.share.enabled,
       share_live_location: input.share.enabled && input.share.liveLocation,
       shared_contact_ids: input.share.enabled ? input.share.contactIds : [],
       share_token: input.share.enabled ? crypto.randomUUID() : null,
-    }).select('*').single();
+      time_zone: localTimeZone(),
+    };
+    let { data, error } = await this.sb.from('journeys').insert(row).select('*').single();
+    // Until the time_zone migration is applied, the column does not exist: start the journey without it.
+    if (error && (error.code === 'PGRST204' || error.code === '42703') && /time_zone/.test(error.message ?? '')) {
+      delete row.time_zone;
+      ({ data, error } = await this.sb.from('journeys').insert(row).select('*').single());
+    }
     if (error?.code === '23505') throw new BackendError('You already have an active journey. End it before starting a new one.');
     if (error || !data) friendly(error, 'Your journey could not be started.');
     if (input.checkin.enabled) {

@@ -5,6 +5,7 @@
   "outputDirectory": "dist",
   "redirects": [{ "source": "/borrowed-time", "destination": "/borrowed-time/", "permanent": false }],
   "rewrites": [{ "source": "/((?!assets/|api/|data/|borrowed-time/).*)", "destination": "/index.html" }],
+  "crons": [{ "path": "/api/keepalive", "schedule": "17 9 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

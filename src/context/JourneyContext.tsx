@@ -129,7 +129,12 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
       // The server monitor only runs with email set up; otherwise the client records the miss.
       if ((config.isDemo || !config.emailInvites) && checkin.status !== 'missed' && now >= graceEnd) {
         const willNotify = checkin.notifyContacts && checkin.contactIds.length > 0;
-        const c = await backend.updateCheckin(checkin.id, { status: 'missed', notificationStatus: 'not_configured' });
+        let c: Checkin;
+        try {
+          c = await backend.updateCheckin(checkin.id, { status: 'missed', notificationStatus: 'not_configured' });
+        } catch {
+          return; // retry on next tick
+        }
         setCheckin(c);
         await notify({
           type: 'checkin',
@@ -253,7 +258,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
           </Notice>
           {journey && checkin && !config.emailInvites && <LateTextButtons journey={journey} checkin={checkin} />}
           {missed && checkin?.notificationStatus === 'contacts_notified' && (
-            <Notice tone="info">Your selected contacts were emailed that you have not confirmed arrival. Confirming now will let you end the journey; consider messaging them directly too.</Notice>
+            <Notice tone="info">Your selected contacts were emailed that you have not confirmed arrival. If you confirm now, they will get a follow-up email saying you arrived. Consider messaging them directly too.</Notice>
           )}
         </div>
       </Modal>
